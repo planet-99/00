@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teks Editor - Bootstrap 5</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <!-- Font Awesome (opsional untuk ikon tambahan) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-primary: #f8f9fa;
+            --text-primary: #212529;
+            --border-color: #dee2e6;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #212529;
+            --text-primary: #f8f9fa;
+            --border-color: #495057;
+        }
+        
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .card, .list-group-item, .modal-content {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        
+        .form-control, .form-control:focus {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        
+        .list-group-item {
+            cursor: pointer;
+        }
+        
+        .list-group-item:hover {
+            background-color: rgba(13, 110, 253, 0.1);
+        }
+        
+        .folder-item {
+            font-weight: bold;
+        }
+        
+        .file-item {
+            padding-left: 2rem;
+        }
+        
+        #editor {
+            min-height: 400px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+        }
+        
+        .status-bar {
+            font-size: 0.875rem;
+            color: #6c757d;
+            padding: 0.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .search-highlight {
+            background-color: #fff3cd;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-file-text me-2"></i>
+                Teks Editor
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <button class="btn btn-outline-light me-2" id="darkModeToggle">
+                            <i class="bi bi-moon-stars"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container-fluid mt-3">
+        <div class="row">
+            <!-- Sidebar Kiri - File Explorer -->
+            <div class="col-md-3 mb-3">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-folder me-2"></i>
+                        File Explorer
+                    </div>
+                    <div class="card-body">
+                        <!-- Pencarian File -->
+                        <div class="input-group mb-3">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="searchFile" placeholder="Cari file/folder...">
+                        </div>
+                        
+                        <!-- Tombol Aksi -->
+                        <div class="d-grid gap-2 mb-3">
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#newFileModal">
+                                <i class="bi bi-file-plus me-2"></i>File Baru
+                            </button>
+                            <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#newFolderModal">
+                                <i class="bi bi-folder-plus me-2"></i>Folder Baru
+                            </button>
+                        </div>
+                        
+                        <!-- Daftar File dan Folder -->
+                        <div class="list-group" id="fileList" style="max-height: 500px; overflow-y: auto;">
+                            <!-- Akan diisi oleh JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Kolom Kanan - Editor -->
+            <div class="col-md-9">
+                <div class="card">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <span>
+                            <i class="bi bi-pencil-square me-2"></i>
+                            Editor - <span id="currentFileName">(Belum ada file)</span>
+                        </span>
+                        <div>
+                            <span class="badge bg-light text-dark me-2" id="wordCount">0 kata</span>
+                            <span class="badge bg-light text-dark" id="charCount">0 karakter</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Text Editor -->
+                        <textarea class="form-control" id="editor" placeholder="Tulis teks Anda di sini..."></textarea>
+                        
+                        <!-- Status Bar -->
+                        <div class="status-bar d-flex justify-content-between align-items-center mt-2">
+                            <span>
+                                <i class="bi bi-save me-1"></i>
+                                <span id="saveStatus">Tersimpan</span>
+                            </span>
+                            <span>
+                                <i class="bi bi-clock-history me-1"></i>
+                                <span id="lastSaved">-</span>
+                            </span>
+                        </div>
+                        
+                        <!-- Tombol Aksi Editor -->
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div class="btn-group w-100">
+                                    <button class="btn btn-primary" id="saveBtn">
+                                        <i class="bi bi-save me-2"></i>Simpan
+                                    </button>
+                                    <button class="btn btn-info" id="loadBtn">
+                                        <i class="bi bi-folder-open me-2"></i>Muat
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="btn-group w-100">
+                                    <button class="btn btn-success" id="exportBtn">
+                                        <i class="bi bi-download me-2"></i>Export .txt
+                                    </button>
+                                    <button class="btn btn-warning" id="importBtn">
+                                        <i class="bi bi-upload me-2"></i>Import .txt
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal File Baru -->
+    <div class="modal fade" id="newFileModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-file-plus me-2"></i>Buat File Baru
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama File</label>
+                        <input type="text" class="form-control" id="newFileName" placeholder="contoh: catatan.txt">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Folder Tujuan</label>
+                        <select class="form-select" id="newFileFolder">
+                            <option value="root">Root (/)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success" id="createFileBtn">Buat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Folder Baru -->
+    <div class="modal fade" id="newFolderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">
+                        <i class="bi bi-folder-plus me-2"></i>Buat Folder Baru
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Folder</label>
+                        <input type="text" class="form-control" id="newFolderName" placeholder="contoh: Dokumen">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Folder Induk</label>
+                        <select class="form-select" id="newFolderParent">
+                            <option value="root">Root (/)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-warning" id="createFolderBtn">Buat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Kelas untuk mengelola folder virtual
+        class VirtualFileSystem {
+            constructor() {
+                this.metaKey = 'txt_meta';
+                this.draftKey = 'txt_draft';
+                this.init();
+            }
+            
+            init() {
+                if (!localStorage.getItem(this.metaKey)) {
+                    const initial = {
+                        folders: {
+                            'root': {
+                                name: 'root',
+                                parent: null,
+                                children: [],
+                                created: new Date().toISOString()
+                            }
+                        },
+                        files: {}
+                    };
+                    localStorage.setItem(this.metaKey, JSON.stringify(initial));
+                }
+                
+                // Load draft jika ada
+                this.loadDraft();
+            }
+            
+            // Fungsi untuk folder
+            createFolder(name, parentId = 'root') {
+                const data = this.getData();
+                const folderId = 'folder_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                
+                data.folders[folderId] = {
+                    id: folderId,
+                    name: name,
+                    parent: parentId,
+                    children: [],
+                    created: new Date().toISOString()
+                };
+                
+                data.folders[parentId].children.push(folderId);
+                this.saveData(data);
+                return folderId;
+            }
+            
+            // Fungsi untuk file
+            createFile(name, folderId = 'root', content = '') {
+                const data = this.getData();
+                const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                
+                data.files[fileId] = {
+                    id: fileId,
+                    name: name.endsWith('.txt') ? name : name + '.txt',
+                    folder: folderId,
+                    content: content,
+                    created: new Date().toISOString(),
+                    modified: new Date().toISOString()
+                };
+                
+                data.folders[folderId].children.push(fileId);
+                this.saveData(data);
+                return fileId;
+            }
+            
+            // Fungsi untuk menyimpan konten file
+            saveFile(fileId, content) {
+                const data = this.getData();
+                if (data.files[fileId]) {
+                    data.files[fileId].content = content;
+                    data.files[fileId].modified = new Date().toISOString();
+                    this.saveData(data);
+                    return true;
+                }
+                return false;
+            }
+            
+            // Fungsi untuk mendapatkan konten file
+            getFileContent(fileId) {
+                const data = this.getData();
+                return data.files[fileId] ? data.files[fileId].content : null;
+            }
+            
+            // Fungsi untuk mendapatkan semua data
+            getData() {
+                return JSON.parse(localStorage.getItem(this.metaKey));
+            }
+            
+            saveData(data) {
+                localStorage.setItem(this.metaKey, JSON.stringify(data));
+            }
+            
+            // Autosave
+            saveDraft(content) {
+                localStorage.setItem(this.draftKey, JSON.stringify({
+                    content: content,
+                    timestamp: new Date().toISOString()
+                }));
+            }
+            
+            loadDraft() {
+                const draft = localStorage.getItem(this.draftKey);
+                if (draft) {
+                    return JSON.parse(draft);
+                }
+                return null;
+            }
+            
+            clearDraft() {
+                localStorage.removeItem(this.draftKey);
+            }
+            
+            // Export/Import
+            exportToTxt(fileId) {
+                const data = this.getData();
+                const file = data.files[fileId];
+                if (file) {
+                    const blob = new Blob([file.content], { type: 'text/plain' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = file.name;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+            }
+            
+            importFromTxt(file, folderId = 'root') {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const content = e.target.result;
+                    const fileName = file.name;
+                    this.createFile(fileName, folderId, content);
+                    this.renderFileList();
+                };
+                reader.readAsText(file);
+            }
+            
+            // Pencarian file/folder
+            search(query) {
+                const data = this.getData();
+                const results = {
+                    files: [],
+                    folders: []
+                };
+                
+                if (!query) return results;
+                
+                query = query.toLowerCase();
+                
+                // Cari di files
+                Object.values(data.files).forEach(file => {
+                    if (file.name.toLowerCase().includes(query)) {
+                        results.files.push(file);
+                    }
+                });
+                
+                // Cari di folders
+                Object.values(data.folders).forEach(folder => {
+                    if (folder.name.toLowerCase().includes(query) && folder.id !== 'root') {
+                        results.folders.push(folder);
+                    }
+                });
+                
+                return results;
+            }
+        }
+
+        // Inisialisasi VFS
+        const vfs = new VirtualFileSystem();
+        let currentFileId = null;
+        let autosaveTimer = null;
+        
+        // Render daftar file dan folder
+        function renderFileList(searchQuery = '') {
+            const data = vfs.getData();
+            const fileList = document.getElementById('fileList');
+            const folderSelects = [document.getElementById('newFileFolder'), document.getElementById('newFolderParent')];
+            
+            let html = '';
+            
+            // Fungsi rekursif untuk render tree
+            function renderFolder(folderId, level = 0) {
+                const folder = data.folders[folderId];
+                if (!folder) return '';
+                
+                let result = '';
+                const indent = '&nbsp;'.repeat(level * 4);
+                
+                // Tampilkan folder (kecuali root di level 0)
+                if (folderId !== 'root' || level === 0) {
+                    const folderIcon = level === 0 ? 'bi-folder' : 'bi-folder2-open';
+                    result += `<div class="list-group-item folder-item" style="padding-left: ${level * 20 + 10}px" data-id="${folderId}" data-type="folder">
+                        <i class="bi ${folderIcon} text-warning me-2"></i>
+                        ${indent}${folder.name}
+                    </div>`;
+                }
+                
+                // Urutkan children: folder dulu, baru file
+                const children = folder.children || [];
+                const folders = children.filter(id => id.startsWith('folder'));
+                const files = children.filter(id => id.startsWith('file'));
+                
+                // Render subfolder
+                folders.forEach(childId => {
+                    result += renderFolder(childId, level + 1);
+                });
+                
+                // Render files
+                files.forEach(fileId => {
+                    const file = data.files[fileId];
+                    if (file) {
+                        const highlight = searchQuery && file.name.toLowerCase().includes(searchQuery.toLowerCase()) ? 'search-highlight' : '';
+                        result += `<div class="list-group-item file-item ${highlight}" style="padding-left: ${(level + 1) * 20 + 10}px" data-id="${fileId}" data-type="file">
+                            <i class="bi bi-file-text text-primary me-2"></i>
+                            ${indent}&nbsp;&nbsp;${file.name}
+                        </div>`;
+                    }
+                });
+                
+                return result;
+            }
+            
+            if (searchQuery) {
+                // Mode pencarian
+                const results = vfs.search(searchQuery);
+                html = '<div class="list-group-item bg-info text-white"><i class="bi bi-search me-2"></i>Hasil Pencarian</div>';
+                
+                results.folders.forEach(folder => {
+                    html += `<div class="list-group-item folder-item" data-id="${folder.id}" data-type="folder">
+                        <i class="bi bi-folder text-warning me-2"></i>
+                        ${folder.name} (Folder)
+                    </div>`;
+                });
+                
+                results.files.forEach(file => {
+                    html += `<div class="list-group-item file-item search-highlight" data-id="${file.id}" data-type="file">
+                        <i class="bi bi-file-text text-primary me-2"></i>
+                        ${file.name}
+                    </div>`;
+                });
+                
+                if (results.folders.length === 0 && results.files.length === 0) {
+                    html += '<div class="list-group-item text-muted">Tidak ditemukan</div>';
+                }
+            } else {
+                // Mode normal
+                html = renderFolder('root');
+            }
+            
+            fileList.innerHTML = html;
+            
+            // Update dropdown folder
+            updateFolderDropdowns();
+            
+            // Add click listeners
+            document.querySelectorAll('#fileList .list-group-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    const id = this.dataset.id;
+                    const type = this.dataset.type;
+                    
+                    if (type === 'file') {
+                        loadFile(id);
+                    }
+                });
+            });
+        }
+        
+        // Update dropdown folder
+        function updateFolderDropdowns() {
+            const data = vfs.getData();
+            const selects = [document.getElementById('newFileFolder'), document.getElementById('newFolderParent')];
+            
+            function generateFolderOptions(folderId, level = 0) {
+                const folder = data.folders[folderId];
+                if (!folder) return '';
+                
+                let options = '';
+                const indent = '&nbsp;'.repeat(level * 4);
+                
+                if (folderId !== 'root') {
+                    options += `<option value="${folderId}">${indent}${folder.name}</option>`;
+                }
+                
+                const children = folder.children || [];
+                const subfolders = children.filter(id => id.startsWith('folder'));
+                
+                subfolders.forEach(childId => {
+                    options += generateFolderOptions(childId, level + 1);
+                });
+                
+                return options;
+            }
+            
+            selects.forEach(select => {
+                if (select) {
+                    select.innerHTML = '<option value="root">Root (/)</option>' + generateFolderOptions('root');
+                }
+            });
+        }
+        
+        // Load file ke editor
+        function loadFile(fileId) {
+            const content = vfs.getFileContent(fileId);
+            const data = vfs.getData();
+            const file = data.files[fileId];
+            
+            if (file) {
+                document.getElementById('editor').value = content || '';
+                document.getElementById('currentFileName').textContent = file.name;
+                currentFileId = fileId;
+                updateWordCount();
+                document.getElementById('saveStatus').textContent = 'Tersimpan';
+            }
+        }
+        
+        // Simpan file
+        function saveCurrentFile() {
+            if (currentFileId) {
+                const content = document.getElementById('editor').value;
+                vfs.saveFile(currentFileId, content);
+                document.getElementById('saveStatus').textContent = 'Tersimpan';
+                document.getElementById('lastSaved').textContent = new Date().toLocaleTimeString();
+                vfs.clearDraft();
+                renderFileList();
+            }
+        }
+        
+        // Update word count
+        function updateWordCount() {
+            const text = document.getElementById('editor').value;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            const chars = text.length;
+            document.getElementById('wordCount').textContent = words + ' kata';
+            document.getElementById('charCount').textContent = chars + ' karakter';
+        }
+        
+        // Autosave
+        function setupAutosave() {
+            const editor = document.getElementById('editor');
+            editor.addEventListener('input', function() {
+                updateWordCount();
+                document.getElementById('saveStatus').textContent = 'Menyimpan...';
+                
+                clearTimeout(autosaveTimer);
+                autosaveTimer = setTimeout(() => {
+                    if (currentFileId) {
+                        saveCurrentFile();
+                    } else {
+                        // Simpan sebagai draft
+                        vfs.saveDraft(editor.value);
+                        document.getElementById('saveStatus').textContent = 'Draft tersimpan';
+                    }
+                }, 1000);
+            });
+        }
+        
+        // Dark mode
+        function initDarkMode() {
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (prefersDark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                darkModeToggle.innerHTML = '<i class="bi bi-sun"></i>';
+            }
+            
+            darkModeToggle.addEventListener('click', function() {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                if (currentTheme === 'dark') {
+                    document.documentElement.removeAttribute('data-theme');
+                    this.innerHTML = '<i class="bi bi-moon-stars"></i>';
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    this.innerHTML = '<i class="bi bi-sun"></i>';
+                }
+            });
+        }
+        
+        // Inisialisasi semua event listener
+        document.addEventListener('DOMContentLoaded', function() {
+            renderFileList();
+            setupAutosave();
+            initDarkMode();
+            
+            // Load draft jika ada
+            const draft = vfs.loadDraft();
+            if (draft) {
+                if (confirm('Ada draft yang belum tersimpan. Muat draft?')) {
+                    document.getElementById('editor').value = draft.content;
+                    document.getElementById('saveStatus').textContent = 'Draft';
+                    document.getElementById('lastSaved').textContent = new Date(draft.timestamp).toLocaleTimeString();
+                    updateWordCount();
+                } else {
+                    vfs.clearDraft();
+                }
+            }
+            
+            // Event listener untuk tombol simpan
+            document.getElementById('saveBtn').addEventListener('click', saveCurrentFile);
+            
+            // Event listener untuk load file
+            document.getElementById('loadBtn').addEventListener('click', function() {
+                renderFileList();
+            });
+            
+            // Event listener untuk export
+            document.getElementById('exportBtn').addEventListener('click', function() {
+                if (currentFileId) {
+                    vfs.exportToTxt(currentFileId);
+                } else {
+                    alert('Pilih file terlebih dahulu!');
+                }
+            });
+            
+            // Event listener untuk import
+            document.getElementById('importBtn').addEventListener('click', function() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.txt';
+                input.onchange = function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        vfs.importFromTxt(file);
+                    }
+                };
+                input.click();
+            });
+            
+            // Event listener untuk create file
+            document.getElementById('createFileBtn').addEventListener('click', function() {
+                const fileName = document.getElementById('newFileName').value;
+                const folder = document.getElementById('newFileFolder').value;
+                
+                if (fileName) {
+                    vfs.createFile(fileName, folder);
+                    renderFileList();
+                    
+                    // Tutup modal
+                    bootstrap.Modal.getInstance(document.getElementById('newFileModal')).hide();
+                    document.getElementById('newFileName').value = '';
+                } else {
+                    alert('Masukkan nama file!');
+                }
+            });
+            
+            // Event listener untuk create folder
+            document.getElementById('createFolderBtn').addEventListener('click', function() {
+                const folderName = document.getElementById('newFolderName').value;
+                const parent = document.getElementById('newFolderParent').value;
+                
+                if (folderName) {
+                    vfs.createFolder(folderName, parent);
+                    renderFileList();
+                    
+                    // Tutup modal
+                    bootstrap.Modal.getInstance(document.getElementById('newFolderModal')).hide();
+                    document.getElementById('newFolderName').value = '';
+                } else {
+                    alert('Masukkan nama folder!');
+                }
+            });
+            
+            // Event listener untuk pencarian
+            document.getElementById('searchFile').addEventListener('input', function(e) {
+                renderFileList(e.target.value);
+            });
+            
+            // Event listener untuk double click pada file (rename)
+            document.getElementById('fileList').addEventListener('dblclick', function(e) {
+                const target = e.target.closest('.list-group-item');
+                if (target && target.dataset.type === 'file') {
+                    const newName = prompt('Rename file:', target.textContent.trim());
+                    if (newName) {
+                        const data = vfs.getData();
+                        const file = data.files[target.dataset.id];
+                        if (file) {
+                            file.name = newName.endsWith('.txt') ? newName : newName + '.txt';
+                            vfs.saveData(data);
+                            renderFileList();
+                        }
+                    }
+                }
+            });
+            
+            // Event listener untuk right click (delete)
+            document.getElementById('fileList').addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                const target = e.target.closest('.list-group-item');
+                if (target && confirm('Hapus item ini?')) {
+                    const data = vfs.getData();
+                    const id = target.dataset.type;
+                    
+                    if (target.dataset.type === 'file') {
+                        // Hapus dari folder parent
+                        const file = data.files[target.dataset.id];
+                        if (file) {
+                            const folder = data.folders[file.folder];
+                            folder.children = folder.children.filter(child => child !== target.dataset.id);
+                            delete data.files[target.dataset.id];
+                        }
+                    } else if (target.dataset.type === 'folder' && target.dataset.id !== 'root') {
+                        // Hapus folder dan semua isinya
+                        const folderId = target.dataset.id;
+                        const folder = data.folders[folderId];
+                        
+                        // Hapus semua file dalam folder
+                        folder.children.forEach(childId => {
+                            if (childId.startsWith('file')) {
+                                delete data.files[childId];
+                            }
+                        });
+                        
+                        // Hapus dari parent
+                        const parent = data.folders[folder.parent];
+                        parent.children = parent.children.filter(child => child !== folderId);
+                        delete data.folders[folderId];
+                    }
+                    
+                    vfs.saveData(data);
+                    renderFileList();
+                    
+                    if (target.dataset.id === currentFileId) {
+                        currentFileId = null;
+                        document.getElementById('editor').value = '';
+                        document.getElementById('currentFileName').textContent = '(Belum ada file)';
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
