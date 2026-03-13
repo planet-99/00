@@ -17,6 +17,12 @@
         .item-icon { font-size: 1.2rem; margin-right: 15px; }
         #contentViewer { white-space: pre-wrap; font-family: monospace; background: #2d2d2d; color: #81c784; padding: 15px; border-radius: 5px; }
     </style>
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/@waline/client@v3/dist/waline.css"
+  />
+    
 </head>
 <body>
 
@@ -49,12 +55,25 @@
                 <span id="openFileName">File.txt</span>
                 <button class="btn btn-sm btn-close" onclick="closePreview()"></button>
             </div>
-            <div class="card-body">
-                <pre id="contentViewer"></pre>
-            </div>
+            <div class="card-body p-0"> <iframe id="htmlFrame" sandbox="allow-scripts allow-same-origin" style="width: 100%; height: 500px; border: none; background: white;"></iframe>
+    <pre id="contentViewer" class="d-none m-3"></pre> 
+</div>
+
         </div>
     </div>
 </div>
+    
+    <div id="waline"></div>
+  <script type="module">
+    import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+
+    init({
+      el: '#waline',
+      serverURL: 'https://wl-c.vercel.app',
+      lang: 'en',
+    });
+  </script>
+    
 
 <script>
     const API_KEY = 'AIzaSyDF_lcG6IXbHNNyWa2sRGjj4yRIERRbvKk'; 
