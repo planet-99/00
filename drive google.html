@@ -149,24 +149,39 @@
     }
 
     async function previewFile(fileId, name) {
-        // Karena GDrive API mengembalikan blob untuk konten file, 
-        // kita perlu fetch dengan alt=media
-        const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&key=${API_KEY}`;
+    const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&key=${API_KEY}`;
+    const frame = document.getElementById('htmlFrame');
+    const pre = document.getElementById('contentViewer');
+    
+    toggleLoader(true);
+    try {
+        const res = await fetch(url);
+        const text = await res.text();
         
-        toggleLoader(true);
-        try {
-            const res = await fetch(url);
-            const text = await res.text();
-            document.getElementById('gdriveItems').classList.add('d-none');
-            document.getElementById('viewerSection').classList.remove('d-none');
-            document.getElementById('openFileName').innerText = name;
-            document.getElementById('contentViewer').innerText = text;
-        } catch (err) {
-            alert("Gagal membaca file. Pastikan file adalah teks publik.");
-        } finally {
-            toggleLoader(false);
+        document.getElementById('gdriveItems').classList.add('d-none');
+        document.getElementById('viewerSection').classList.remove('d-none');
+        document.getElementById('openFileName').innerText = name;
+
+        // LOGIKA BARU: Jika nama file berakhiran .html
+        if (name.toLowerCase().endsWith('.html')) {
+            frame.classList.remove('d-none');
+            pre.classList.add('d-none');
+            
+            // Masukkan kode HTML ke dalam iframe
+            frame.srcdoc = text; 
+        } else {
+            // Jika bukan HTML (misal .txt atau .css), tampilkan kode mentahnya
+            frame.classList.add('d-none');
+            pre.classList.remove('d-none');
+            pre.innerText = text;
         }
+    } catch (err) {
+        alert("Gagal membaca file.");
+    } finally {
+        toggleLoader(false);
     }
+}
+
 
     function startExplore() {
         const id = document.getElementById('folderIdInput').value;
